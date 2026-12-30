@@ -20,6 +20,7 @@ namespace DynamicNodeLoading {
         public abstract string[] GetLogicalDrives();
         public abstract string[] GetDirectories(string path);
         public abstract string[] GetFiles(string path);
+        public abstract bool HasItems(string path);
         public abstract string GetDirectoryName(string path);
         public abstract string GetFileName(string path);
         public abstract string GetFileSize(string path);
@@ -42,6 +43,9 @@ namespace DynamicNodeLoading {
             catch (UnauthorizedAccessException) {
                 return new string[] { };
             }
+            catch (IOException) {
+                return new string[] { };
+            }
         }
 
         public override string[] GetFiles(string path) {
@@ -50,6 +54,21 @@ namespace DynamicNodeLoading {
             }
             catch (UnauthorizedAccessException) {
                 return new string[] { };
+            }
+            catch (IOException) {
+                return new string[] { };
+            }
+        }
+
+        public override bool HasItems(string path) {
+            try {
+                return Directory.EnumerateFileSystemEntries(path).Any();
+            }
+            catch (UnauthorizedAccessException) {
+                return false;
+            }
+            catch (IOException) {
+                return false;
             }
         }
 
@@ -62,8 +81,13 @@ namespace DynamicNodeLoading {
         }
 
         public override string GetFileSize(string path) {
-            long size = new FileInfo(path).Length;
-            return GetFileSize(size);
+            try {
+                long size = new FileInfo(path).Length;
+                return GetFileSize(size);
+            }
+            catch (IOException) {
+                return string.Empty;
+            }
         }
     }
 }

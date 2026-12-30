@@ -21,8 +21,9 @@ namespace DynamicNodeLoading {
                     node.IsExpandButtonVisible = DefaultBoolean.True;
                 }
             }
-            catch { }
-            grid.EndDataUpdate();
+            finally {
+                grid.EndDataUpdate();
+            }
         }
 
         private void OnNodeExpanding(object sender, DevExpress.Xpf.Grid.TreeList.TreeListNodeAllowEventArgs e) {
@@ -35,51 +36,39 @@ namespace DynamicNodeLoading {
 
         private void InitFolder(TreeListNode treeListNode) {
             grid.BeginDataUpdate();
-            InitFolders(treeListNode);
-            InitFiles(treeListNode);
-            grid.EndDataUpdate();
+            try {
+                InitFolders(treeListNode);
+                InitFiles(treeListNode);
+                if (treeListNode.Nodes.Count == 0)
+                    treeListNode.IsExpandButtonVisible = DefaultBoolean.False;
+            }
+            finally {
+                grid.EndDataUpdate();
+            }
         }
 
         private void InitFolders(TreeListNode treeListNode) {
             FileSystemItem item = treeListNode.Content as FileSystemItem;
             if (item == null) return;
 
-            try {
-                string[] root = Helper.GetDirectories(item.FullName);
-                foreach (string s in root) {
-                    try {
-                        TreeListNode node = new TreeListNode() { Content = new FileSystemItem(Helper.GetDirectoryName(s), "Folder", "<Folder>", s) };
-                        treeListNode.Nodes.Add(node);
+            string[] root = Helper.GetDirectories(item.FullName);
+            foreach (string s in root) {
+                TreeListNode node = new TreeListNode() { Content = new FileSystemItem(Helper.GetDirectoryName(s), "Folder", "<Folder>", s) };
+                treeListNode.Nodes.Add(node);
 
-                        node.IsExpandButtonVisible = HasFiles(s) ? DefaultBoolean.True : DefaultBoolean.False;
-                    }
-                    catch { }
-                }
+                node.IsExpandButtonVisible = Helper.HasItems(s) ? DefaultBoolean.True : DefaultBoolean.False;
             }
-            catch { }
         }
 
         private void InitFiles(TreeListNode treeListNode) {
             FileSystemItem item = treeListNode.Content as FileSystemItem;
             if (item == null) return;
-            TreeListNode node;
-            try {
-                string[] root = Helper.GetFiles(item.FullName);
-                foreach (string s in root) {
-                    node = new TreeListNode() { Content = new FileSystemItem(Helper.GetFileName(s), "File", Helper.GetFileSize(s).ToString(), s) };
-                    node.IsExpandButtonVisible = DefaultBoolean.False;
-                    treeListNode.Nodes.Add(node);
-                }
+            string[] root = Helper.GetFiles(item.FullName);
+            foreach (string s in root) {
+                TreeListNode node = new TreeListNode() { Content = new FileSystemItem(Helper.GetFileName(s), "File", Helper.GetFileSize(s), s) };
+                node.IsExpandButtonVisible = DefaultBoolean.False;
+                treeListNode.Nodes.Add(node);
             }
-            catch { }
-        }
-
-        private bool HasFiles(string path) {
-            string[] root = Helper.GetFiles(path);
-            if (root.Length > 0) return true;
-            root = Helper.GetDirectories(path);
-            if (root.Length > 0) return true;
-            return false;
         }
     }
 }
