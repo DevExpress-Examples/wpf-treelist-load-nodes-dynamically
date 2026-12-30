@@ -24,10 +24,9 @@ Namespace DynamicNodeLoading
                     Me.view.Nodes.Add(node)
                     node.IsExpandButtonVisible = DefaultBoolean.True
                 Next
-            Catch
+            Finally
+                Me.grid.EndDataUpdate()
             End Try
-
-            Me.grid.EndDataUpdate()
         End Sub
 
         Private Sub OnNodeExpanding(ByVal sender As Object, ByVal e As TreeList.TreeListNodeAllowEventArgs)
@@ -40,49 +39,35 @@ Namespace DynamicNodeLoading
 
         Private Sub InitFolder(ByVal treeListNode As TreeListNode)
             Me.grid.BeginDataUpdate()
-            InitFolders(treeListNode)
-            InitFiles(treeListNode)
-            Me.grid.EndDataUpdate()
+            Try
+                InitFolders(treeListNode)
+                InitFiles(treeListNode)
+                If treeListNode.Nodes.Count = 0 Then treeListNode.IsExpandButtonVisible = DefaultBoolean.False
+            Finally
+                Me.grid.EndDataUpdate()
+            End Try
         End Sub
 
         Private Sub InitFolders(ByVal treeListNode As TreeListNode)
             Dim item As FileSystemItem = TryCast(treeListNode.Content, FileSystemItem)
             If item Is Nothing Then Return
-            Try
-                Dim root As String() = Helper.GetDirectories(item.FullName)
-                For Each s As String In root
-                    Try
-                        Dim node As TreeListNode = New TreeListNode() With {.Content = New FileSystemItem(Helper.GetDirectoryName(s), "Folder", "<Folder>", s)}
-                        treeListNode.Nodes.Add(node)
-                        node.IsExpandButtonVisible = If(HasFiles(s), DefaultBoolean.True, DefaultBoolean.False)
-                    Catch
-                    End Try
-                Next
-            Catch
-            End Try
+            Dim root As String() = Helper.GetDirectories(item.FullName)
+            For Each s As String In root
+                Dim node As TreeListNode = New TreeListNode() With {.Content = New FileSystemItem(Helper.GetDirectoryName(s), "Folder", "<Folder>", s)}
+                treeListNode.Nodes.Add(node)
+                node.IsExpandButtonVisible = If(Helper.HasItems(s), DefaultBoolean.True, DefaultBoolean.False)
+            Next
         End Sub
 
         Private Sub InitFiles(ByVal treeListNode As TreeListNode)
             Dim item As FileSystemItem = TryCast(treeListNode.Content, FileSystemItem)
             If item Is Nothing Then Return
-            Dim node As TreeListNode
-            Try
-                Dim root As String() = Helper.GetFiles(item.FullName)
-                For Each s As String In root
-                    node = New TreeListNode() With {.Content = New FileSystemItem(Helper.GetFileName(s), "File", Helper.GetFileSize(s).ToString(), s)}
-                    node.IsExpandButtonVisible = DefaultBoolean.False
-                    treeListNode.Nodes.Add(node)
-                Next
-            Catch
-            End Try
+            Dim root As String() = Helper.GetFiles(item.FullName)
+            For Each s As String In root
+                Dim node As TreeListNode = New TreeListNode() With {.Content = New FileSystemItem(Helper.GetFileName(s), "File", Helper.GetFileSize(s), s)}
+                node.IsExpandButtonVisible = DefaultBoolean.False
+                treeListNode.Nodes.Add(node)
+            Next
         End Sub
-
-        Private Function HasFiles(ByVal path As String) As Boolean
-            Dim root As String() = Helper.GetFiles(path)
-            If root.Length > 0 Then Return True
-            root = Helper.GetDirectories(path)
-            If root.Length > 0 Then Return True
-            Return False
-        End Function
     End Class
 End Namespace

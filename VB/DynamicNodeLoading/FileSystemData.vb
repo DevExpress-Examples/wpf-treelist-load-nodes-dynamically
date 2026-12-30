@@ -30,6 +30,8 @@ Namespace DynamicNodeLoading
 
         Public MustOverride Function GetFiles(ByVal path As String) As String()
 
+        Public MustOverride Function HasItems(ByVal path As String) As Boolean
+
         Public MustOverride Function GetDirectoryName(ByVal path As String) As String
 
         Public MustOverride Function GetFileName(ByVal path As String) As String
@@ -54,6 +56,8 @@ Namespace DynamicNodeLoading
                 Return Directory.EnumerateDirectories(path).ToArray()
             Catch __unusedUnauthorizedAccessException1__ As UnauthorizedAccessException
                 Return New String() {}
+            Catch __unusedIOException2__ As IOException
+                Return New String() {}
             End Try
         End Function
 
@@ -62,6 +66,18 @@ Namespace DynamicNodeLoading
                 Return Directory.EnumerateFiles(path).ToArray()
             Catch __unusedUnauthorizedAccessException1__ As UnauthorizedAccessException
                 Return New String() {}
+            Catch __unusedIOException2__ As IOException
+                Return New String() {}
+            End Try
+        End Function
+
+        Public Overrides Function HasItems(ByVal path As String) As Boolean
+            Try
+                Return Directory.EnumerateFileSystemEntries(path).Any()
+            Catch __unusedUnauthorizedAccessException1__ As UnauthorizedAccessException
+                Return False
+            Catch __unusedIOException2__ As IOException
+                Return False
             End Try
         End Function
 
@@ -74,8 +90,12 @@ Namespace DynamicNodeLoading
         End Function
 
         Public Overrides Function GetFileSize(ByVal path As String) As String
-            Dim size As Long = New FileInfo(path).Length
-            Return GetFileSize(size)
+            Try
+                Dim size As Long = New FileInfo(path).Length
+                Return GetFileSize(size)
+            Catch __unusedIOException1__ As IOException
+                Return String.Empty
+            End Try
         End Function
     End Class
 End Namespace
